@@ -41,6 +41,7 @@ import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminProductsRouteImport } from './routes/admin.products'
 import { Route as AdminPujasRouteImport } from './routes/admin.pujas'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as AdminStorefrontRouteImport } from './routes/admin.storefront'
 import { Route as AdminTemplesRouteImport } from './routes/admin.temples'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AuthIndexRouteImport } from './routes/auth.index'
@@ -214,6 +215,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminStorefrontRoute = AdminStorefrontRouteImport.update({
+  id: '/storefront',
+  path: '/storefront',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTemplesRoute = AdminTemplesRouteImport.update({
   id: '/temples',
   path: '/temples',
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/admin/products': typeof AdminProductsRoute
   '/admin/pujas': typeof AdminPujasRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/storefront': typeof AdminStorefrontRoute
   '/admin/temples': typeof AdminTemplesRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -341,6 +348,7 @@ export interface FileRoutesByTo {
   '/admin/products': typeof AdminProductsRoute
   '/admin/pujas': typeof AdminPujasRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/storefront': typeof AdminStorefrontRoute
   '/admin/temples': typeof AdminTemplesRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -386,6 +394,7 @@ export interface FileRoutesById {
   '/admin/products': typeof AdminProductsRoute
   '/admin/pujas': typeof AdminPujasRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/storefront': typeof AdminStorefrontRoute
   '/admin/temples': typeof AdminTemplesRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -432,6 +441,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/pujas'
     | '/admin/settings'
+    | '/admin/storefront'
     | '/admin/temples'
     | '/admin/users'
     | '/auth/callback'
@@ -475,6 +485,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/pujas'
     | '/admin/settings'
+    | '/admin/storefront'
     | '/admin/temples'
     | '/admin/users'
     | '/auth/callback'
@@ -519,6 +530,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/pujas'
     | '/admin/settings'
+    | '/admin/storefront'
     | '/admin/temples'
     | '/admin/users'
     | '/auth/callback'
@@ -791,6 +803,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/storefront': {
+      id: '/admin/storefront'
+      path: '/storefront'
+      fullPath: '/admin/storefront'
+      preLoaderRoute: typeof AdminStorefrontRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/temples': {
       id: '/admin/temples'
       path: '/temples'
@@ -874,6 +893,7 @@ interface AdminRouteChildren {
   AdminProductsRoute: typeof AdminProductsRoute
   AdminPujasRoute: typeof AdminPujasRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminStorefrontRoute: typeof AdminStorefrontRoute
   AdminTemplesRoute: typeof AdminTemplesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -889,6 +909,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminProductsRoute: AdminProductsRoute,
   AdminPujasRoute: AdminPujasRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminStorefrontRoute: AdminStorefrontRoute,
   AdminTemplesRoute: AdminTemplesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,

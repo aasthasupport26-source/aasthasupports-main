@@ -5,6 +5,14 @@ import { NAVRATNA_GEMSTONES } from "@/data/gemstones";
 import { VedicTrust } from "@/components/VedicTrust";
 import heroImg from "@/assets/hero-sage.jpg";
 import { ArrowRight, Sparkles, ShoppingBag } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { getShopifyProducts } from "@/lib/shopify.functions";
+import { applyListingRules, getStorefrontConfig } from "@/lib/storefront-management";
+import { getProductRating, getShortProductName } from "@/lib/product-display";
+import { ProductRating } from "@/components/ProductRating";
+import { useCart } from "@/contexts/CartContext";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,6 +54,63 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
+  const fetchProducts = useServerFn(getShopifyProducts);
+  const fetchStorefrontConfig = useServerFn(getStorefrontConfig);
+  const { add } = useCart();
+  const [categoryProducts, setCategoryProducts] = useState<Record<string, any[]>>({});
+  const [loadingBestSellers, setLoadingBestSellers] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const categorySlugs = ["diwali-hamper", "rudraksha", "mala", "bracelets", "gemstones", "yantra"];
+
+    Promise.all([
+      fetchStorefrontConfig(),
+      ...categorySlugs.map((slug) => fetchProducts({ data: { category: slug, limit: 250 } })),
+    ])
+      .then(([config, ...results]: [any, ...any[]]) => {
+        if (cancelled) return;
+        const next: Record<string, any[]> = {};
+        categorySlugs.forEach((slug, index) => {
+          const products = applyListingRules(results[index]?.products || [], config.listingRules || [], slug);
+          const randomized = [...products];
+          for (let i = randomized.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [randomized[i], randomized[j]] = [randomized[j], randomized[i]];
+          }
+          next[slug] = randomized.slice(0, 5);
+        });
+        setCategoryProducts(next);
+      })
+      .catch(() => {
+        if (!cancelled) setCategoryProducts({});
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingBestSellers(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchProducts, fetchStorefrontConfig]);
+
+  const addHomeProduct = (product: any) => {
+    if (!product.variantId) {
+      toast.error("This product has no purchasable variant");
+      return;
+    }
+    add({
+      slug: product.slug,
+      name: getShortProductName(product.name, product),
+      price: product.price,
+      mrp: product.mrp || product.price,
+      image: product.image || "",
+      variantId: product.variantId,
+      categoryName: product.category || "",
+    });
+    toast.success("Added to cart");
+  };
+
   return (
     <Layout>
       {/* Hero */}
@@ -145,112 +210,62 @@ function HomePage() {
       </section>
 
       {/* Festive Diwali Spotlight Section */}
-      <section className="py-12 md:py-16 bg-gradient-to-b from-maroon-deep via-[#3a0813] to-cream relative overflow-hidden border-b border-gold/30">
-        {/* Ambient gold glow */}
-        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-96 h-96 bg-gold/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-gold/10 rounded-full blur-3xl pointer-events-none" />
+      <section className="relative overflow-hidden border-b border-gold/30 bg-gradient-to-b from-maroon-deep via-[#3a0813] to-cream py-12 md:py-16">
+        <div className="pointer-events-none absolute left-1/4 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-gold/15 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-1/4 h-96 w-96 rounded-full bg-gold/10 blur-3xl" />
 
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="bg-gradient-to-r from-maroon-deep via-[#4A0E17] to-maroon-deep border border-gold/40 rounded-3xl p-6 sm:p-8 md:p-12 shadow-2xl text-cream relative overflow-hidden">
-            <div className="absolute -top-12 -right-12 w-48 h-48 bg-gold/10 rounded-full blur-2xl pointer-events-none" />
-
-            <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              {/* Left Content */}
-              <div className="lg:col-span-7 space-y-5">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-gold text-xs font-semibold tracking-widest uppercase">
-                  <Sparkles className="w-3.5 h-3.5 text-gold animate-pulse" />
+        <div className="container relative z-10 mx-auto px-4">
+          <div className="relative overflow-hidden rounded-3xl border border-gold/40 bg-gradient-to-r from-maroon-deep via-[#4A0E17] to-maroon-deep p-6 text-cream shadow-2xl sm:p-8 md:p-12">
+            <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+              <div className="space-y-5 lg:col-span-7">
+                <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/20 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-widest text-gold">
+                  <Sparkles className="h-3.5 w-3.5 animate-pulse text-gold" />
                   <span>Diwali &amp; Dhanteras Special 🪔</span>
                 </div>
 
                 <div>
-                  <p className="font-devanagari text-gold-soft text-lg sm:text-xl font-medium tracking-wide">
+                  <p className="font-devanagari text-lg font-medium tracking-wide text-gold-soft sm:text-xl">
                     || ॐ श्रीं ह्रीं क्लीं महालक्ष्म्यै नमः ||
                   </p>
-                  <h2 className="font-display text-3xl sm:text-4xl md:text-5xl text-cream mt-2 leading-tight">
-                    Shri Lakshmi Ganesh <span className="text-gold italic">Prosperity Hamper</span>
+                  <h2 className="mt-2 font-display text-3xl leading-tight text-cream sm:text-4xl md:text-5xl">
+                    Shri Lakshmi Ganesh <span className="italic text-gold">Prosperity Hamper</span>
                   </h2>
                 </div>
 
-                <p className="text-cream/85 text-sm sm:text-base leading-relaxed max-w-xl">
+                <p className="max-w-xl text-sm leading-relaxed text-cream/85 sm:text-base">
                   Complete auspicious Vedic puja combo featuring the sacred Ashtadhatu Yantram set on a brass plate, natural 7 Mukhi Rudraksha Dhanyog bracelet, energized Safed Kaudi, and sacred Gomti Chakra for everlasting wealth, harmony, and obstacle removal.
                 </p>
 
-                {/* Key Highlights */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs text-cream/90">
-                  <div className="flex items-center gap-2">
-                    <span className="text-gold">✦</span>
-                    <span>Ashtadhatu Kurma, Paduka &amp; Coin</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-gold">✦</span>
-                    <span>7 Mukhi Mahalakshmi Rudraksha</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-gold">✦</span>
-                    <span>Energised Safed Kaudi &amp; Gomti Chakra</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-gold">✦</span>
-                    <span>100% Vedic Pandit Energised</span>
-                  </div>
+                <div className="grid grid-cols-1 gap-2.5 pt-1 text-xs text-cream/90 sm:grid-cols-2">
+                  <div className="flex items-center gap-2"><span className="text-gold">✦</span><span>Ashtadhatu Kurma, Paduka &amp; Coin</span></div>
+                  <div className="flex items-center gap-2"><span className="text-gold">✦</span><span>7 Mukhi Mahalakshmi Rudraksha</span></div>
+                  <div className="flex items-center gap-2"><span className="text-gold">✦</span><span>Energised Safed Kaudi &amp; Gomti Chakra</span></div>
+                  <div className="flex items-center gap-2"><span className="text-gold">✦</span><span>100% Vedic Pandit Energised</span></div>
                 </div>
 
-                {/* Price & CTA Buttons */}
-                <div className="pt-3 flex flex-wrap items-center gap-4 sm:gap-6">
-                  <div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-numeric text-3xl sm:text-4xl font-bold text-gold">₹2,999</span>
-                      <span className="text-cream/50 text-sm line-through">₹4,999</span>
-                      <span className="text-[11px] bg-gold/20 text-gold font-semibold px-2 py-0.5 rounded border border-gold/30">
-                        40% OFF
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-cream/70 tracking-wider uppercase mt-1">
-                      Free Express Shipping across India
-                    </p>
-                  </div>
+                <div>
+                  <span className="font-numeric text-3xl font-bold text-gold sm:text-4xl">₹2,999</span>
+                  <span className="ml-3 text-sm text-cream/50">₹4,999 value</span>
+                  <span className="ml-2 rounded border border-gold/30 bg-gold/20 px-2 py-0.5 text-[11px] font-semibold text-gold">40% OFF</span>
+                  <p className="mt-1 text-[11px] uppercase tracking-wider text-cream/70">Free Express Shipping across India</p>
+                </div>
 
-                  <div className="flex flex-wrap gap-3">
-                    <Link
-                      to="/product/$slug"
-                      params={{ slug: "diwali-special-hamper-shri-lakshmi-ganesh-prosperity-combo" }}
-                      className="inline-flex items-center gap-2 bg-gold text-maroon-deep px-6 py-3.5 rounded-xl font-bold tracking-wider text-xs uppercase hover:bg-gold-soft transition shadow-gold"
-                    >
-                      <ShoppingBag className="w-4 h-4" /> Order Hamper Now
-                    </Link>
-                    <Link
-                      to="/category/$slug"
-                      params={{ slug: "diwali-hamper" }}
-                      className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-cream px-5 py-3.5 rounded-xl font-semibold tracking-wider text-xs uppercase border border-gold/30 transition"
-                    >
-                      View Details <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
+                <div className="flex flex-wrap gap-3">
+                  <Link to="/product/$slug" params={{ slug: "diwali-special-hamper-shri-lakshmi-ganesh-prosperity-combo" }} className="inline-flex items-center gap-2 rounded-xl bg-gold px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-maroon-deep shadow-gold transition hover:bg-gold-soft">
+                    <ShoppingBag className="h-4 w-4" /> Order Hamper Now
+                  </Link>
+                  <Link to="/category/$slug" params={{ slug: "diwali-hamper" }} className="inline-flex items-center gap-2 rounded-xl border border-gold/30 bg-white/10 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-cream transition hover:bg-white/20">
+                    View Details <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               </div>
 
-              {/* Right Visual Image */}
-              <div className="lg:col-span-5 flex justify-center">
-                <Link
-                  to="/product/$slug"
-                  params={{ slug: "diwali-special-hamper-shri-lakshmi-ganesh-prosperity-combo" }}
-                  className="group relative block rounded-2xl overflow-hidden border-2 border-gold/40 shadow-2xl hover:border-gold transition-all duration-500 max-w-md w-full"
-                >
-                  <img
-                    src="https://cdn.shopify.com/s/files/1/1012/2867/5360/files/premium-diwali-prosperity-combo-creative-display.png?v=1792501850"
-                    alt="Diwali Special Hamper – Shri Lakshmi Ganesh Prosperity Combo"
-                    loading="lazy"
-                    width={600}
-                    height={600}
-                    className="w-full aspect-square object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                  <div className="absolute top-3 left-3 bg-maroon-deep/90 text-gold text-[11px] font-bold px-3 py-1 rounded-full border border-gold/40 backdrop-blur-sm">
-                    Festive Maha Puja Kit
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-5">
-                    <span className="text-gold text-xs font-semibold tracking-wider uppercase inline-flex items-center gap-1.5">
-                      Click to View Complete Kit Details <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+              <div className="flex justify-center lg:col-span-5">
+                <Link to="/product/$slug" params={{ slug: "diwali-special-hamper-shri-lakshmi-ganesh-prosperity-combo" }} className="group relative block w-full max-w-md overflow-hidden rounded-2xl border-2 border-gold/40 shadow-2xl transition-all duration-500 hover:border-gold">
+                  <img src="https://cdn.shopify.com/s/files/1/1012/2867/5360/files/premium-diwali-prosperity-combo-creative-display.png?v=1792501850" alt="Diwali Special Hamper – Shri Lakshmi Ganesh Prosperity Combo" loading="lazy" width={600} height={600} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                  <div className="absolute left-3 top-3 rounded-full border border-gold/40 bg-maroon-deep/90 px-3 py-1 text-[11px] font-bold text-gold backdrop-blur-sm">Festive Maha Puja Kit</div>
+                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-maroon-deep/80 via-transparent to-transparent p-5 opacity-0 transition-opacity group-hover:opacity-100">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold">Click to View Complete Kit Details <ArrowRight className="h-3.5 w-3.5" /></span>
                   </div>
                 </Link>
               </div>
@@ -317,6 +332,74 @@ function HomePage() {
               </Link>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Category-wise live bestseller rows */}
+      <section className="border-t border-gold/15 bg-cream py-16 md:py-20">
+        <div className="container mx-auto px-4">
+          <div className="mx-auto mb-12 max-w-2xl text-center">
+            <p className="text-xs font-medium tracking-[0.3em] text-gold">CUSTOMER FAVORITES</p>
+            <h2 className="mt-3 font-display text-4xl text-maroon-deep md:text-5xl">Best Sellers</h2>
+            <div className="divider-gold mx-auto mt-5 w-32" />
+          </div>
+
+          {loadingBestSellers ? (
+            <div className="py-16 text-center text-sm text-muted-foreground">Loading best sellers...</div>
+          ) : (
+            <div className="space-y-14">
+              {[
+                { slug: "diwali-hamper", name: "Diwali Hampers" },
+                { slug: "rudraksha", name: "Rudraksha" },
+                { slug: "mala", name: "Malas" },
+                { slug: "bracelets", name: "Bracelets" },
+                { slug: "gemstones", name: "Gemstones" },
+                { slug: "yantra", name: "Yantras" },
+              ].map((category) => {
+                const products = categoryProducts[category.slug] || [];
+                if (products.length === 0) return null;
+                return (
+                  <div key={category.slug}>
+                    <div className="mb-5 flex items-end justify-between gap-4">
+                      <h3 className="font-display text-2xl text-maroon-deep md:text-3xl">{category.name}</h3>
+                      <Link to="/category/$slug" params={{ slug: category.slug }} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-maroon-deep hover:text-gold">
+                        View all <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 md:gap-5">
+                      {products.map((product: any) => {
+                        const rating = getProductRating(product.slug || product.name);
+                        return (
+                          <article key={product.slug} className="group overflow-hidden rounded-xl border border-gold/15 bg-cream/40 shadow-soft transition hover:-translate-y-1 hover:shadow-royal">
+                            <Link to="/product/$slug" params={{ slug: product.slug }} className="relative block aspect-square overflow-hidden bg-cream">
+                              {product.image ? (
+                                <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                              ) : (
+                                <div className="flex h-full items-center justify-center text-xs text-muted-foreground">No image</div>
+                              )}
+                              {!product.available && <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-semibold text-white">Out of stock</span>}
+                            </Link>
+                            <div className="flex flex-1 flex-col p-3 md:p-4">
+                              <ProductRating rating={rating} />
+                              <Link to="/product/$slug" params={{ slug: product.slug }}>
+                                <h4 className="mt-1 line-clamp-2 min-h-10 font-display text-sm font-semibold text-maroon-deep md:text-base">{getShortProductName(product.name, product)}</h4>
+                              </Link>
+                              <div className="mt-3 flex items-baseline gap-2">
+                                <span className="text-lg font-bold text-maroon-deep">₹{product.price.toLocaleString("en-IN")}</span>
+                              </div>
+                              <button type="button" onClick={() => addHomeProduct(product)} disabled={!product.available} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-maroon-deep px-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-cream hover:bg-maroon disabled:cursor-not-allowed disabled:opacity-50">
+                                <ShoppingBag className="h-3.5 w-3.5" /> Add to cart
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 

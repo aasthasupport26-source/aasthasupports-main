@@ -3,6 +3,7 @@ import React, { useState, useMemo, useRef } from "react";
 import { Layout } from "@/components/Layout";
 import { useServerFn } from "@tanstack/react-start";
 import { getShopifyProducts, normalizeShopifyVideoUrl } from "@/lib/shopify.functions";
+import { applyListingRules, getStorefrontConfig } from "@/lib/storefront-management";
 import { useCart } from "@/contexts/CartContext";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -54,6 +55,7 @@ function ShopPage() {
   const navigate = useNavigate();
   const routeSearch = Route.useSearch();
   const fetchProducts = useServerFn(getShopifyProducts);
+  const fetchStorefrontConfig = useServerFn(getStorefrontConfig);
 
   const [search, setSearch] = useState(routeSearch.search || "");
   const [selectedCategory, setSelectedCategory] = useState<string>(routeSearch.category || "all");
@@ -157,6 +159,11 @@ function ShopPage() {
   });
 
   const products = useMemo(() => data?.products || [], [data]);
+  const { data: storefrontConfig } = useQuery({
+    queryKey: ["storefront-management"],
+    queryFn: () => fetchStorefrontConfig(),
+    staleTime: 60 * 1000,
+  });
 
   const categories = [
     { name: "All Products", slug: "all" },
@@ -217,22 +224,27 @@ function ShopPage() {
     });
   }, [searchIndex, search, selectedCategory]);
 
+  const managedProducts = useMemo(
+    () => applyListingRules(filteredProducts, storefrontConfig?.listingRules || [], selectedCategory),
+    [filteredProducts, selectedCategory, storefrontConfig],
+  );
+
   const isSearching = search.trim().length > 0;
 
   const groupedProducts = useMemo(() => {
     // While searching, keep a single list so the best matches stay on top.
     if (isSearching) {
-      return filteredProducts.length ? { [`Results for "${search.trim()}"`]: filteredProducts } : {};
+      return managedProducts.length ? { [`Results for "${search.trim()}"`]: managedProducts } : {};
     }
-    return filteredProducts.reduce((acc: any, product: any) => {
-      let catName = (product.productType || "Other").trim().replace(/\s+/g, " ");
+    return managedProducts.reduce((acc: any, product: any) => {
+      let catName = (product.adminSectionName || product.productType || "Other").trim().replace(/\s+/g, " ");
       catName = catName.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase());
 
       // Override dirty Shopify product_type data
-      if (
+      if (!product.adminSectionName && (
         product.name.toLowerCase().includes("mala") ||
         (product.category && product.category.toLowerCase().includes("mala"))
-      ) {
+      )) {
         catName = "Malas";
       } else if (catName === "Rudraksha") {
         catName = "Rudraksha";
@@ -242,7 +254,7 @@ function ShopPage() {
       acc[catName].push(product);
       return acc;
     }, {});
-  }, [filteredProducts, isSearching, search]);
+  }, [managedProducts, isSearching, search]);
 
   const handleAddToCart = (product: any) => {
     if (!product.variantId) {
@@ -532,14 +544,9 @@ function ShopProductCard({
             ₹{product.price.toLocaleString("en-IN")}
           </span>
           {product.mrp && product.mrp > product.price && (
-            <>
-              <span className="text-sm text-muted-foreground line-through">
-                ₹{product.mrp.toLocaleString("en-IN")}
-              </span>
-              <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">
-                {Math.round(((product.mrp - product.price) / product.mrp) * 100)}% OFF
-              </span>
-            </>
+            <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">
+              {Math.round(((product.mrp - product.price) / product.mrp) * 100)}% OFF
+            </span>
           )}
         </div>
 
@@ -556,13 +563,6 @@ function ShopProductCard({
           <ShoppingBag className="w-4 h-4" />
           {product.available ? "Buy Now" : "Out of Stock"}
         </button>
-
-        {/* Stock Info */}
-        {product.available && product.stock !== undefined && product.stock < 10 && (
-          <p className="text-xs text-orange-600 mt-2 text-center">
-            Only {product.stock} left in stock
-          </p>
-        )}
       </div>
     </div>
   );

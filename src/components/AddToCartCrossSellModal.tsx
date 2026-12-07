@@ -203,8 +203,8 @@ export function AddToCartCrossSellModal({
                         ₹{price.toLocaleString("en-IN")}
                       </span>
                       {mrp && mrp > price && (
-                        <span className="text-[10px] text-muted-foreground line-through font-numeric">
-                          ₹{mrp.toLocaleString("en-IN")}
+                        <span className="text-[10px] font-medium text-green-600">
+                          {Math.round(((mrp - price) / mrp) * 100)}% OFF
                         </span>
                       )}
                       {unavailable && (

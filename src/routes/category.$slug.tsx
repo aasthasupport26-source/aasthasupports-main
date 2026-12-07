@@ -8,6 +8,12 @@ import {
   type NavratnaGemstone,
 } from "@/data/gemstones";
 import { getShopifyProducts, normalizeShopifyVideoUrl } from "@/lib/shopify.functions";
+import {
+  applyListingRules,
+  DEFAULT_STOREFRONT_CONFIG,
+  getStorefrontConfig,
+  type ListingRule,
+} from "@/lib/storefront-management";
 import { getTemples, getPujasByTemple } from "@/lib/booking.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect, useRef } from "react";
@@ -54,7 +60,10 @@ export const Route = createFileRoute("/category/$slug")({
       "diwali",
     ];
     const isValid =
-      validSlugs.includes(slug) || slug === "all" || !!categories.find((c) => c.slug === slug);
+      /^[a-z0-9-]+$/.test(slug) ||
+      validSlugs.includes(slug) ||
+      slug === "all" ||
+      !!categories.find((c) => c.slug === slug);
 
     if (!isValid || slug.includes("ethnic") || slug.includes("wear")) {
       // Unknown categories get a real 404 so bad links surface instead of
@@ -111,10 +120,24 @@ function CategoryPage() {
 function ShopifyProductsPage({ cat, initialType }: { cat: any; initialType?: string }) {
   const navigate = useNavigate();
   const fetchProducts = useServerFn(getShopifyProducts);
+  const fetchStorefrontConfig = useServerFn(getStorefrontConfig);
   const [products, setProducts] = useState<any[]>([]);
   const [inventoryProducts, setInventoryProducts] = useState<any[]>([]);
+  const [listingRules, setListingRules] = useState<ListingRule[]>(
+    DEFAULT_STOREFRONT_CONFIG.listingRules,
+  );
+  const [categoryBanners, setCategoryBanners] = useState(DEFAULT_STOREFRONT_CONFIG.categoryBanners);
   const [loading, setLoading] = useState(true);
   const [selectedGemId, setSelectedGemId] = useState<string>(initialType || "all");
+
+  useEffect(() => {
+    fetchStorefrontConfig()
+      .then((config) => {
+        setListingRules(config.listingRules);
+        setCategoryBanners(config.categoryBanners || {});
+      })
+      .catch(() => undefined);
+  }, [fetchStorefrontConfig]);
 
   useEffect(() => {
     if (initialType) {
@@ -185,8 +208,9 @@ function ShopifyProductsPage({ cat, initialType }: { cat: any; initialType?: str
       gemstoneNames.some((name) => searchable.includes(name)) && !searchable.includes("bracelet")
     );
   });
-  const productsForDisplay =
+  const rawProductsForDisplay =
     cat.slug === "gemstones" && displayProducts.length === 0 ? inventoryGemstones : displayProducts;
+  const productsForDisplay = applyListingRules(rawProductsForDisplay, listingRules, cat.slug);
   const gemstoneImages = new Map(
     inventoryGemstones.flatMap((product: any) => {
       const searchable = product.name.toLowerCase();
@@ -197,18 +221,18 @@ function ShopifyProductsPage({ cat, initialType }: { cat: any; initialType?: str
   );
 
   const groupedProducts = productsForDisplay.reduce((acc: any, item: any) => {
-    let catName = (item.category || cat.name).trim().replace(/\s+/g, " ");
+    let catName = (item.adminSectionName || item.category || cat.name).trim().replace(/\s+/g, " ");
     catName = catName.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase());
 
     // Smart grouping based on page slug and titles to match mega-menu expectations
-    if (cat.slug === "rudraksha") {
+    if (cat.slug === "rudraksha" && !item.adminSectionName) {
       const name = item.name.toLowerCase();
       if (name.includes("nepali")) catName = "Nepali Rudraksha";
       else if (name.includes("indonesian") || name.includes("indo"))
         catName = "Indonesian Rudraksha";
       else if (name.includes("indian")) catName = "Indian Rudraksha";
       else catName = "Indonesian Rudraksha";
-    } else if (cat.slug === "mala") {
+    } else if (cat.slug === "mala" && !item.adminSectionName) {
       if (item.name.toLowerCase().includes("rudraksha")) catName = "Rudraksha Malas";
       else catName = "Premium Malas";
     }
@@ -228,14 +252,12 @@ function ShopifyProductsPage({ cat, initialType }: { cat: any; initialType?: str
         }`}
       >
         <img
-          src={cat.hero}
-          alt={cat.name}
+          src={categoryBanners[cat.slug]?.src || cat.hero}
+          alt={categoryBanners[cat.slug]?.alt || cat.name}
           width={1920}
           height={800}
           className={`absolute inset-0 w-full h-full ${
-            cat.slug === "gemstones"
-              ? "object-cover object-center"
-              : "object-contain"
+            cat.slug === "gemstones" ? "object-cover object-center" : "object-contain"
           }`}
         />
         {cat.slug === "gemstones" && (
@@ -1045,35 +1067,38 @@ function OnlinePoojaPage({ cat }: { cat: any }) {
 }
 
 // ─── Slider Hero for online-pooja ────────────────────────────────
-const poojaSlides = [
-  "/banners/pooja_banner_1.png",
-  "/banners/pooja_banner_2.png",
-  "/banners/pooja_banner_3.png",
-  "/banners/pooja_banner_4.png",
-  "/banners/pooja_banner_5.png",
-  "/banners/pooja_banner_6.png",
-];
+const LOCAL_POOJA_SLIDES = [1, 2, 3, 4, 5, 6].map((number) => ({
+  id: `pooja-banner-${number}`,
+  src: `/banners/pooja_banner_${number}.png`,
+  alt: `Online pooja banner ${number}`,
+}));
 
 function OnlinePoojaHero({ cat }: { cat: any }) {
+  const [slides] = useState(LOCAL_POOJA_SLIDES);
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
+    setCurrent((index) => index % slides.length);
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (slides.length < 2) return;
     const timer = setInterval(() => {
-      setCurrent((prev) => (prev + 1) % poojaSlides.length);
+      setCurrent((prev) => (prev + 1) % slides.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [slides.length]);
 
-  const next = () => setCurrent((prev) => (prev + 1) % poojaSlides.length);
-  const prev = () => setCurrent((p) => (p - 1 + poojaSlides.length) % poojaSlides.length);
+  const next = () => setCurrent((prev) => (prev + 1) % slides.length);
+  const prev = () => setCurrent((p) => (p - 1 + slides.length) % slides.length);
 
   return (
     <section className="relative h-[480px] overflow-hidden flex items-center bg-maroon-deep">
-      {poojaSlides.map((src, i) => (
+      {slides.map((slide, i) => (
         <img
-          key={src}
-          src={src}
-          alt={`Online Pooja Slide ${i + 1}`}
+          key={slide.id}
+          src={slide.src}
+          alt={slide.alt}
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
             i === current ? "opacity-100" : "opacity-0"
           }`}
@@ -1096,7 +1121,7 @@ function OnlinePoojaHero({ cat }: { cat: any }) {
       </button>
 
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2">
-        {poojaSlides.map((_, i) => (
+        {slides.map((_, i) => (
           <button
             key={i}
             onClick={() => setCurrent(i)}

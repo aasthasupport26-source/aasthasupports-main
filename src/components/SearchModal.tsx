@@ -356,7 +356,7 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-sm font-bold text-maroon-deep">{formatINR(p.price)}</span>
                             {p.mrp && p.mrp > p.price && (
-                              <span className="text-xs text-muted-foreground line-through">{formatINR(p.mrp)}</span>
+                              <span className="text-xs font-medium text-green-600">{Math.round(((p.mrp - p.price) / p.mrp) * 100)}% OFF</span>
                             )}
                             {p.available === false && (
                               <span className="text-[10px] uppercase tracking-wider text-red-600">Out of stock</span>

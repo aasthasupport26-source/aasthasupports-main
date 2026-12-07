@@ -716,18 +716,11 @@ function ProductPage() {
               <span className="font-numeric text-3xl sm:text-4xl text-maroon-deep font-bold">
                 ₹{price.toLocaleString("en-IN")}
               </span>
-              {mrp > price && (
-                <span className="text-sm text-muted-foreground line-through">
-                  ₹{mrp.toLocaleString("en-IN")}
-                </span>
-              )}
               {off > 0 && (
-                <span className="text-xs bg-gold/20 text-maroon px-2 py-0.5 rounded tracking-wider uppercase font-medium">
-                  {off}% off
-                </span>
+                <span className="text-xs bg-gold/20 text-maroon px-2 py-0.5 rounded tracking-wider uppercase font-medium">{off}% OFF</span>
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">MRP (inclusive of all taxes) · Free shipping above ₹999</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">MRP (inclusive of all taxes)</p>
 
             {/* Variant selector if multiple variants exist */}
             {product.variants && product.variants.length > 1 && (
@@ -1138,9 +1131,7 @@ function ProductPage() {
                               ₹{addon.price?.toLocaleString("en-IN")}
                             </span>
                             {addon.mrp && addon.mrp > addon.price && (
-                              <span className="text-xs text-muted-foreground line-through font-numeric">
-                                ₹{addon.mrp?.toLocaleString("en-IN")}
-                              </span>
+                              <span className="text-xs font-medium text-green-600">{Math.round(((addon.mrp - addon.price) / addon.mrp) * 100)}% OFF</span>
                             )}
                           </div>
                         </div>

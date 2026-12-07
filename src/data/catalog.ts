@@ -1,15 +1,10 @@
 // Central catalog: categories, subcategories, products
 import rudrakshaImg from "@/assets/rudraksha.jpg";
-import rudrakshaBanner from "@/assets/rudraksha-banner.png";
 import malaImg from "@/assets/mala.jpg";
-import malaBanner from "@/assets/mala-banner.png";
 import braceletImg from "@/assets/bracelet.jpg";
-import braceletBanner from "@/assets/bracelet-banner.png";
 import gemstonesImg from "@/assets/gemstones.jpg";
-import gemstonesBanner from "@/assets/gemstones-banner.png";
 import poojaImg from "@/assets/pooja.jpg";
 import yantraImg from "@/assets/yantra.jpg";
-import yantraBanner from "@/assets/yantra-banner.png";
 
 export interface SubCategory {
   name: string;
@@ -36,7 +31,7 @@ export const categories: Category[] = [
     slug: "diwali-hamper",
     name: "Diwali Hamper",
     tagline: "Auspicious Lakshmi Ganesh Puja hampers and sacred Dhanteras essentials.",
-    hero: "https://cdn.shopify.com/s/files/1/1012/2867/5360/collections/Diwali_Special_Hamper_Prosperity_Combo.png?v=1792500707",
+    hero: "/banners/section-diwali-hamper.jpg",
     sections: [
       {
         title: "Diwali & Dhanteras Festive Hampers",
@@ -57,7 +52,7 @@ export const categories: Category[] = [
     name: "Rudraksha",
     tagline:
       "Nepali & Indonesian rudraksha — certification available on request, energised by Vedic pandits.",
-    hero: rudrakshaBanner,
+    hero: "/banners/section-rudraksha.png",
     sections: [
       {
         title: "Nepali Rudraksha (Collector Beads)",
@@ -123,7 +118,7 @@ export const categories: Category[] = [
     slug: "mala",
     name: "Mala",
     tagline: "108 bead malas for jaap, meditation & daily sadhana.",
-    hero: malaBanner,
+    hero: "/banners/section-mala.png",
     sections: [
       {
         title: "108 Bead Jaap & Sacred Malas",
@@ -172,7 +167,7 @@ export const categories: Category[] = [
     slug: "bracelets",
     name: "Bracelets",
     tagline: "Energised crystal & rudraksha bracelets for spiritual support and protection.",
-    hero: braceletBanner,
+    hero: "/banners/section-bracelets.png",
     sections: [
       {
         title: "Crystal & Healing Bracelets",
@@ -221,7 +216,7 @@ export const categories: Category[] = [
     slug: "gemstones",
     name: "Gemstones",
     tagline: "Navratna gemstones with certification on request and astrological consultation.",
-    hero: gemstonesBanner,
+    hero: "/banners/section-gemstones.png",
     sections: [
       {
         title: "Navratna — 9 Sacred Vedic Gemstones",
@@ -288,7 +283,7 @@ export const categories: Category[] = [
     slug: "yantra",
     name: "Yantra",
     tagline: "Sacred geometric yantras energised with Vedic mantras.",
-    hero: yantraBanner,
+    hero: "/banners/section-yantra.png",
     sections: [
       {
         title: "Energised Sacred Yantras",
