@@ -1,13 +1,33 @@
 import { createFileRoute, Navigate, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Users, Calendar, Package, Settings } from "lucide-react";
+import { getAdminDashboardStats } from "@/lib/admin.functions";
+import { toast } from "sonner";
+
+type DashboardStats = {
+  customers: number;
+  activeBookings: number;
+  completedBookings: number;
+  revenue: number;
+};
 
 export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
 });
 
 function AdminDashboard() {
-  const { customer, loading, isAdmin } = useAuth();
+  const { customer, loading, isAdmin, accessToken } = useAuth();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const getStats = useServerFn(getAdminDashboardStats);
+
+  useEffect(() => {
+    if (!accessToken || !isAdmin) return;
+    getStats({ data: { accessToken } })
+      .then(setStats)
+      .catch(() => toast.error("Could not load dashboard statistics"));
+  }, [accessToken, getStats, isAdmin]);
 
   if (loading) {
     return (
@@ -60,6 +80,28 @@ function AdminDashboard() {
           <p className="text-muted-foreground">Welcome back, Administrator</p>
         </div>
 
+        <div className="mb-8">
+          <h2 className="font-display text-lg text-maroon-deep mb-3">Quick Stats</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { label: "Total Customers", value: stats?.customers },
+              { label: "Active Bookings", value: stats?.activeBookings },
+              { label: "Completed", value: stats?.completedBookings },
+              {
+                label: "Captured Revenue",
+                value: stats ? `₹${stats.revenue.toLocaleString("en-IN")}` : undefined,
+              },
+            ].map((stat) => (
+              <div key={stat.label} className="bg-white rounded-lg p-4 border border-gold/20">
+                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className="text-2xl font-numeric font-bold text-maroon-deep mt-1">
+                  {stat.value ?? "..."}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {adminSections.map((section) => {
             const Icon = section.icon;
@@ -81,28 +123,6 @@ function AdminDashboard() {
               </Link>
             );
           })}
-        </div>
-
-        <div className="mt-8 bg-cream rounded-xl p-6 border border-gold/20">
-          <h3 className="font-display text-lg text-maroon-deep mb-2">Quick Stats</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-            <div className="bg-white rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">Total Customers</p>
-              <p className="text-2xl font-numeric font-bold text-maroon-deep mt-1">—</p>
-            </div>
-            <div className="bg-white rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">Active Bookings</p>
-              <p className="text-2xl font-numeric font-bold text-maroon-deep mt-1">—</p>
-            </div>
-            <div className="bg-white rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">Completed</p>
-              <p className="text-2xl font-numeric font-bold text-maroon-deep mt-1">—</p>
-            </div>
-            <div className="bg-white rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">Revenue</p>
-              <p className="text-2xl font-numeric font-bold text-maroon-deep mt-1">—</p>
-            </div>
-          </div>
         </div>
       </section>
     </div>

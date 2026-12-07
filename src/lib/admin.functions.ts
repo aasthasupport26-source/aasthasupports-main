@@ -94,6 +94,55 @@ export const getAdminCustomers = createServerFn({ method: "POST" })
     return { customers: customers || [], total: count || 0 };
   });
 
+export const getAdminDashboardStats = createServerFn({ method: "POST" })
+  .validator(z.object({ accessToken: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const request = getRequest();
+    const { supabaseAdmin } = await import("./auth/shopify-customer");
+    const { checkRateLimit } = await import("./rate-limit");
+    const rateCheck = await checkRateLimit(request, "admin");
+    if (!rateCheck.allowed) {
+      throw new Error(`Too many requests. Try again in ${rateCheck.retryAfter} seconds.`);
+    }
+
+    const { validateCSRF } = await import("./csrf-protection");
+    validateCSRF(request);
+    await requireAdmin(data.accessToken);
+
+    const [customersResult, bookingsResult, paymentsResult] = await Promise.all([
+      supabaseAdmin.from("users").select("id", { count: "exact", head: true }),
+      (supabaseAdmin as any).from("pooja_bookings").select("status"),
+      (supabaseAdmin as any)
+        .from("booking_payments")
+        .select("total_amount")
+        .eq("status", "Captured"),
+    ]);
+
+    if (customersResult.error || bookingsResult.error || paymentsResult.error) {
+      throw new Error("Failed to load dashboard statistics");
+    }
+
+    const bookings = (bookingsResult.data || []) as Array<{ status: string | null }>;
+    const completedStatuses = new Set(["completed"]);
+    const inactiveStatuses = new Set(["completed", "cancelled", "refunded"]);
+    const activeBookings = bookings.filter(
+      (booking) => !inactiveStatuses.has((booking.status || "").toLowerCase()),
+    ).length;
+    const completedBookings = bookings.filter((booking) =>
+      completedStatuses.has((booking.status || "").toLowerCase()),
+    ).length;
+    const revenue = (
+      (paymentsResult.data || []) as Array<{ total_amount: number | string | null }>
+    ).reduce((total, payment) => total + (Number(payment.total_amount) || 0), 0);
+
+    return {
+      customers: customersResult.count || 0,
+      activeBookings,
+      completedBookings,
+      revenue,
+    };
+  });
+
 /**
  * Get all users with roles - admin only
  */
