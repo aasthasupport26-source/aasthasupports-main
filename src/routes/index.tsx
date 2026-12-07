@@ -336,60 +336,86 @@ function HomePage() {
       </section>
 
       {/* Category-wise live bestseller rows */}
-      <section className="border-t border-gold/15 bg-cream py-16 md:py-20">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto mb-12 max-w-2xl text-center">
-            <p className="text-xs font-medium tracking-[0.3em] text-gold">CUSTOMER FAVORITES</p>
+      <section className="relative overflow-hidden border-y border-gold/25 bg-cream py-16 md:py-20">
+        <div className="pointer-events-none absolute -left-32 top-20 h-72 w-72 rounded-full bg-gold/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-32 bottom-10 h-72 w-72 rounded-full bg-maroon/5 blur-3xl" />
+
+        <div className="container relative mx-auto px-4">
+          <div className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
+            <p className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.32em] text-maroon">
+              <span className="h-px w-8 bg-gold" /> CUSTOMER FAVORITES <span className="h-px w-8 bg-gold" />
+            </p>
             <h2 className="mt-3 font-display text-4xl text-maroon-deep md:text-5xl">Best Sellers</h2>
-            <div className="divider-gold mx-auto mt-5 w-32" />
+            <p className="mt-3 text-sm text-muted-foreground">Loved by devotees across every sacred collection</p>
           </div>
 
           {loadingBestSellers ? (
             <div className="py-16 text-center text-sm text-muted-foreground">Loading best sellers...</div>
           ) : (
-            <div className="space-y-14">
+            <div className="space-y-12 md:space-y-16">
               {[
-                { slug: "diwali-hamper", name: "Diwali Hampers" },
-                { slug: "rudraksha", name: "Rudraksha" },
-                { slug: "mala", name: "Malas" },
-                { slug: "bracelets", name: "Bracelets" },
-                { slug: "gemstones", name: "Gemstones" },
-                { slug: "yantra", name: "Yantras" },
+                { slug: "diwali-hamper", name: "Diwali Hampers", mark: "🪔" },
+                { slug: "rudraksha", name: "Rudraksha", mark: "ॐ" },
+                { slug: "mala", name: "Malas", mark: "✦" },
+                { slug: "bracelets", name: "Bracelets", mark: "◆" },
+                { slug: "gemstones", name: "Gemstones", mark: "◈" },
+                { slug: "yantra", name: "Yantras", mark: "✺" },
               ].map((category) => {
                 const products = categoryProducts[category.slug] || [];
                 if (products.length === 0) return null;
                 return (
                   <div key={category.slug}>
-                    <div className="mb-5 flex items-end justify-between gap-4">
-                      <h3 className="font-display text-2xl text-maroon-deep md:text-3xl">{category.name}</h3>
-                      <Link to="/category/$slug" params={{ slug: category.slug }} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-maroon-deep hover:text-gold">
-                        View all <ArrowRight className="h-3.5 w-3.5" />
+                    <div className="mb-5 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-maroon-deep font-devanagari text-base text-gold shadow-soft">
+                          {category.mark}
+                        </span>
+                        <div>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-gold">Sacred collection</p>
+                          <h3 className="mt-0.5 font-display text-xl text-maroon-deep md:text-2xl">{category.name}</h3>
+                        </div>
+                      </div>
+                      <Link
+                        to="/category/$slug"
+                        params={{ slug: category.slug }}
+                        className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-gold/40 bg-white/70 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-maroon-deep transition hover:border-gold hover:bg-maroon-deep hover:text-gold md:px-4"
+                      >
+                        View all <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </Link>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 md:gap-5">
+
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 md:gap-5">
                       {products.map((product: any) => {
                         const rating = getProductRating(product.slug || product.name);
                         return (
-                          <article key={product.slug} className="group overflow-hidden rounded-xl border border-gold/15 bg-cream/40 shadow-soft transition hover:-translate-y-1 hover:shadow-royal">
-                            <Link to="/product/$slug" params={{ slug: product.slug }} className="relative block aspect-square overflow-hidden bg-cream">
-                              {product.image ? (
-                                <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                              ) : (
-                                <div className="flex h-full items-center justify-center text-xs text-muted-foreground">No image</div>
-                              )}
-                              {!product.available && <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-semibold text-white">Out of stock</span>}
-                            </Link>
-                            <div className="flex flex-1 flex-col p-3 md:p-4">
-                              <ProductRating rating={rating} />
-                              <Link to="/product/$slug" params={{ slug: product.slug }}>
-                                <h4 className="mt-1 line-clamp-2 min-h-10 font-display text-sm font-semibold text-maroon-deep md:text-base">{getShortProductName(product.name, product)}</h4>
+                          <article key={product.slug} className="group flex overflow-hidden rounded-[18px] border border-gold/25 bg-white shadow-[0_8px_30px_-18px_rgba(55,20,22,.35)] transition-all duration-300 hover:-translate-y-1.5 hover:border-gold/60 hover:shadow-[0_18px_45px_-20px_rgba(55,20,22,.55)]">
+                            <div className="flex w-full flex-col">
+                              <Link to="/product/$slug" params={{ slug: product.slug }} className="relative m-2 block aspect-[4/4.2] overflow-hidden rounded-[13px] bg-cream">
+                                {product.image ? (
+                                  <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+                                ) : (
+                                  <div className="flex h-full items-center justify-center text-xs text-muted-foreground">No image</div>
+                                )}
+                                <span className="absolute left-2 top-2 rounded-full border border-gold/40 bg-maroon-deep/90 px-2 py-1 text-[8px] font-bold uppercase tracking-wider text-gold backdrop-blur-sm">Bestseller</span>
+                                {!product.available && (
+                                  <span className="absolute inset-0 flex items-center justify-center bg-maroon-deep/55 text-xs font-semibold text-cream">Out of stock</span>
+                                )}
                               </Link>
-                              <div className="mt-3 flex items-baseline gap-2">
-                                <span className="text-lg font-bold text-maroon-deep">₹{product.price.toLocaleString("en-IN")}</span>
+
+                              <div className="flex flex-1 flex-col px-3 pb-3 pt-1 md:px-4 md:pb-4">
+                                <ProductRating rating={rating} />
+                                <Link to="/product/$slug" params={{ slug: product.slug }}>
+                                  <h4 className="line-clamp-2 min-h-10 font-display text-[13px] font-semibold leading-snug text-maroon-deep transition group-hover:text-maroon md:text-[15px]">
+                                    {getShortProductName(product.name, product)}
+                                  </h4>
+                                </Link>
+                                <div className="mt-3 flex items-center justify-between gap-2">
+                                  <span className="font-numeric text-lg font-bold text-maroon-deep md:text-xl">₹{product.price.toLocaleString("en-IN")}</span>
+                                </div>
+                                <button type="button" onClick={() => addHomeProduct(product)} disabled={!product.available} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-maroon-deep/10 bg-maroon-deep px-2 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-cream shadow-sm transition hover:border-gold/50 hover:bg-maroon hover:text-gold disabled:cursor-not-allowed disabled:opacity-50 md:text-[11px]">
+                                  <ShoppingBag className="h-3.5 w-3.5" /> Add to cart
+                                </button>
                               </div>
-                              <button type="button" onClick={() => addHomeProduct(product)} disabled={!product.available} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-maroon-deep px-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-cream hover:bg-maroon disabled:cursor-not-allowed disabled:opacity-50">
-                                <ShoppingBag className="h-3.5 w-3.5" /> Add to cart
-                              </button>
                             </div>
                           </article>
                         );
