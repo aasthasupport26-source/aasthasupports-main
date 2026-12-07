@@ -6,55 +6,24 @@ import { z } from "zod";
  * Requires a bcrypt `password_hash` column on the users table.
  */
 export const adminLogin = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      email: z.string().email(),
-      password: z.string(),
-    }),
-  )
+  .validator(z.object({ email: z.string().email(), password: z.string() }))
   .handler(async ({ data }) => {
-    const { ALLOWED_ADMIN_EMAIL, isAllowedAdminEmail } = await import("./admin-guard");
-    if (!isAllowedAdminEmail(data.email)) {
-      throw new Error("Invalid admin credentials");
-    }
+    const { ALLOWED_ADMIN_EMAIL, isAllowedAdminEmail, signAdminToken } = await import("./admin-guard");
+    if (!isAllowedAdminEmail(data.email)) throw new Error("Invalid admin credentials");
 
-    const bcrypt = (await import("bcryptjs")).default;
-    const { supabaseAdmin } = await import("./auth/shopify-customer");
-    const { signAdminToken } = await import("./admin-guard");
-    // Check if user exists and is admin
-    const { data: user, error } = await supabaseAdmin
-      .from("users")
-      .select("email, full_name, is_admin, password_hash")
-      .ilike("email", ALLOWED_ADMIN_EMAIL)
-      .eq("is_admin", true)
-      .single();
+    const { loginShopifyCustomer, syncShopifyCustomerToSupabase } = await import("./auth/shopify-customer");
+    const result = await loginShopifyCustomer(data.email, data.password);
+    await syncShopifyCustomerToSupabase(result.customer);
 
-    if (error || !user) {
-      throw new Error("Invalid admin credentials");
-    }
-
-    // Enforce password verification when possible.
-    // If a `password_hash` column exists for the admin user, require it to match.
-
-    const storedHash = (user as any)?.password_hash;
-    if (!storedHash) {
-      throw new Error("Admin login disabled: missing stored password hash");
-    }
-
-    const ok = bcrypt.compareSync(data.password, storedHash);
-    if (!ok) throw new Error("Invalid admin credentials");
-
-    // Sign a proper JWT instead of a predictable admin-token-* string
-    const { token, expiresAt } = await signAdminToken(user.email);
-
+    const { token, expiresAt } = await signAdminToken(ALLOWED_ADMIN_EMAIL);
     return {
       customer: {
-        id: "admin-" + user.email,
-        email: user.email,
-        firstName: user.full_name?.split(" ")[0] || "Admin",
-        lastName: user.full_name?.split(" ")[1] || "",
-        phone: null,
-        displayName: user.full_name || "Admin",
+        id: "admin-" + ALLOWED_ADMIN_EMAIL,
+        email: ALLOWED_ADMIN_EMAIL,
+        firstName: result.customer.firstName || "Aastha",
+        lastName: result.customer.lastName || "Support",
+        phone: result.customer.phone,
+        displayName: "Aastha Support Admin",
       },
       accessToken: token,
       expiresAt,

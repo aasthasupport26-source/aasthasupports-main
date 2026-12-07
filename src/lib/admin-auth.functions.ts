@@ -10,8 +10,7 @@ export const checkIsAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { isAllowedAdminEmail } = await import("./admin-guard");
     if (!isAllowedAdminEmail(data.email)) return { isAdmin: false };
-    const user = await getUserWithAdminStatus(data.email);
-    return { isAdmin: user?.is_admin || false };
+    return { isAdmin: true };
   });
 
 export const revokeAdminTokenFn = createServerFn({ method: "POST" })

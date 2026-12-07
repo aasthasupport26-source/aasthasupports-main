@@ -105,69 +105,32 @@ export const loginUser = createServerFn({ method: "POST" })
     }
 
     try {
-      const { supabaseAdmin, loginShopifyCustomer, syncShopifyCustomerToSupabase } =
+      const { loginShopifyCustomer, syncShopifyCustomerToSupabase } =
         await import("./auth/shopify-customer");
-      const bcrypt = await import("bcryptjs").then((m) => m.default || m);
-      const { signAdminToken } = await import("./admin-guard");
-      const { recordFailedAttempt, resetAttempts } = await import("./brute-force-protection");
-      const { logSecurityEvent } = await import("./security-monitor");
+      const { signAdminToken, isAllowedAdminEmail } = await import("./admin-guard");
+      const { resetAttempts } = await import("./brute-force-protection");
 
-      let adminUser: any = null;
-      try {
-        const { data: dbAdminUser } = await supabaseAdmin
-          .from("users")
-          .select("email, full_name, is_admin, password_hash")
-          .eq("email", data.email)
-          .eq("is_admin", true)
-          .maybeSingle();
-        adminUser = dbAdminUser;
-      } catch (dbErr: any) {
-        // Supabase skipped or unreachable; continue to customer login
-        console.warn("Supabase admin lookup skipped:", dbErr?.message || dbErr);
-      }
+      const { customer, accessToken } = await loginShopifyCustomer(data.email, data.password);
+      await syncShopifyCustomerToSupabase(customer);
 
-      if (adminUser) {
-        const storedHash = (adminUser as any)?.password_hash;
-        if (!storedHash) {
-          throw new Error("Admin login disabled: missing stored password hash");
-        }
+      resetAttempts(identifier);
 
-        const ok = await bcrypt.compare(data.password, storedHash);
-        if (!ok) {
-          recordFailedAttempt(identifier);
-          logSecurityEvent({
-            type: "auth_failure",
-            severity: "medium",
-            ip: clientIp,
-            endpoint: "/api/auth/login",
-            details: { email: data.email, reason: "invalid_password" },
-          });
-          throw new Error("Invalid email or password");
-        }
-
-        // Successful login - reset attempts
-        resetAttempts(identifier);
-
-        const { token, expiresAt } = await signAdminToken(adminUser.email);
-
+      if (isAllowedAdminEmail(customer.email || data.email)) {
+        const { token, expiresAt } = await signAdminToken(customer.email || data.email);
         return {
           success: true,
           customer: {
-            id: "admin-" + adminUser.email,
-            email: adminUser.email,
-            firstName: adminUser.full_name?.split(" ")[0] || "Admin",
-            lastName: adminUser.full_name?.split(" ")[1] || "",
-            phone: null,
-            displayName: adminUser.full_name || "Admin",
+            id: "admin-" + (customer.email || data.email),
+            email: customer.email || data.email,
+            firstName: customer.firstName || "Aastha",
+            lastName: customer.lastName || "Support",
+            phone: customer.phone,
+            displayName: customer.displayName || "Aastha Support Admin",
           },
           accessToken: token,
           expiresAt,
         };
       }
-
-      const { customer, accessToken } = await loginShopifyCustomer(data.email, data.password);
-
-      await syncShopifyCustomerToSupabase(customer);
 
       return {
         success: true,
@@ -197,28 +160,22 @@ export const verifyAccessToken = createServerFn({ method: "POST" })
       if (isAdminToken(data.accessToken)) {
         const payload = await verifyAdminToken(data.accessToken);
 
-        // Fetch the admin user by the email embedded in the JWT
-        const { data: adminUser } = await supabaseAdmin
-          .from("users")
-          .select("email, full_name, is_admin")
-          .eq("email", payload.email)
-          .eq("is_admin", true)
-          .single();
-
-        if (adminUser) {
+        // Verify admin email against allowlist
+        if (payload.email.toLowerCase() === "aastha.support.26@gmail.com") {
           return {
             success: true,
             customer: {
-              id: "admin-" + adminUser.email,
-              email: adminUser.email,
-              firstName: adminUser.full_name?.split(" ")[0] || "Admin",
-              lastName: adminUser.full_name?.split(" ")[1] || "",
+              id: "admin-" + payload.email,
+              email: payload.email,
+              firstName: "Aastha",
+              lastName: "Support",
               phone: null,
-              displayName: adminUser.full_name || "Admin",
+              displayName: "Aastha Support Admin",
             },
+            accessToken: data.accessToken,
           };
         }
-        throw new Error("Admin user not found");
+        throw new Error("Admin email not allowed");
       }
 
       // Regular Shopify token
@@ -395,6 +352,21 @@ export const exchangeOAuthCode = createServerFn({ method: "POST" })
       // Sync customer to Supabase DB if email present
       if (email) {
         await syncShopifyCustomerToSupabase(customer);
+      }
+
+      const { isAllowedAdminEmail, signAdminTokens } = await import("./admin-guard");
+      if (isAllowedAdminEmail(email || "")) {
+        const adminAuth = await signAdminTokens(email);
+        return {
+          success: true,
+          accessToken: adminAuth.accessToken,
+          idToken: tokens.id_token,
+          refreshToken: tokens.refresh_token,
+          expiresIn: tokens.expires_in,
+          expiresAt: adminAuth.accessExpiresAt,
+          customer,
+          orders: customerNode?.orders?.nodes || [],
+        };
       }
 
       return {
