@@ -6,8 +6,12 @@ import { MegaDropdown } from "@/components/MegaDropdown";
 import { categories } from "@/data/catalog";
 import { useCart } from "@/contexts/CartContext";
 import { SearchModal } from "@/components/SearchModal";
+import { useServerFn } from "@tanstack/react-start";
+import { DEFAULT_SITE_SETTINGS, getSiteSettings } from "@/lib/site-settings.functions";
 
 export function Header() {
+  const [siteSettings, setSiteSettings] = useState(DEFAULT_SITE_SETTINGS);
+  const loadSiteSettings = useServerFn(getSiteSettings);
   const [ui, setUi] = useState({
     openSlug: null as string | null,
     mobileOpen: false,
@@ -21,15 +25,19 @@ export function Header() {
     setUi((prev) => ({ ...prev, openSlug: null, mobileOpen: false }));
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    loadSiteSettings()
+      .then(setSiteSettings)
+      .catch(() => undefined);
+  }, [loadSiteSettings]);
+
   return (
     <header className="sticky top-0 z-50">
       {/* Announcement bar */}
       <div className="bg-maroon-deep text-gold-soft text-xs tracking-widest overflow-hidden">
         <div className="container mx-auto px-4 py-2 flex items-center justify-between gap-3">
-          <span className="hidden sm:inline truncate">
-            ✦ AUTHENTIC · VERIFIED ORIGIN · ENERGISED BY VEDIC PANDITS ✦
-          </span>
-          <span className="sm:hidden truncate">✦ AUTHENTIC · VERIFIED ORIGIN ✦</span>
+          <span className="hidden sm:inline truncate">{siteSettings.announcement}</span>
+          <span className="sm:hidden truncate">{siteSettings.announcement}</span>
           <div className="flex items-center gap-4">
             <Link to="/track-order" className="hidden sm:inline hover:text-gold transition">
               Track Order
@@ -38,10 +46,10 @@ export function Header() {
               Shop All
             </Link>
             <a
-              href="tel:+918287670827"
+              href={`tel:${siteSettings.supportPhone.replace(/[^+\d]/g, "")}`}
               className="flex items-center gap-1.5 hover:text-gold transition"
             >
-              <Phone className="w-3 h-3" /> +91 82876 70827
+              <Phone className="w-3 h-3" /> {siteSettings.supportPhone}
             </a>
           </div>
         </div>
@@ -73,9 +81,7 @@ export function Header() {
                       params={{ slug: cat.slug }}
                       onClick={() => setUi((prev) => ({ ...prev, openSlug: null }))}
                       className={`px-2.5 xl:px-3 py-2.5 text-[12px] xl:text-[13px] tracking-widest uppercase hover:text-gold transition-colors font-medium relative whitespace-nowrap flex items-center gap-1.5 ${
-                        cat.slug === "diwali-hamper"
-                          ? "text-gold font-bold"
-                          : "text-cream/95"
+                        cat.slug === "diwali-hamper" ? "text-gold font-bold" : "text-cream/95"
                       }`}
                     >
                       <span>{cat.name}</span>
@@ -157,7 +163,13 @@ export function Header() {
                   onClick={() => setUi((prev) => ({ ...prev, mobileOpen: false }))}
                   className="py-3 border-b border-gold/20 text-maroon-deep tracking-wider uppercase text-sm font-medium hover:text-gold min-h-[44px] flex items-center justify-between"
                 >
-                  <span className={cat.slug === "diwali-hamper" ? "text-maroon font-bold flex items-center gap-1.5" : ""}>
+                  <span
+                    className={
+                      cat.slug === "diwali-hamper"
+                        ? "text-maroon font-bold flex items-center gap-1.5"
+                        : ""
+                    }
+                  >
                     {cat.slug === "diwali-hamper" && <span>🪔</span>}
                     {cat.name}
                   </span>
