@@ -34,11 +34,7 @@ import {
 import { DirectBookingModal } from "@/components/booking/DirectBookingModal";
 import { toast } from "sonner";
 import { submitContactForm } from "@/lib/contact.functions";
-import {
-  getShortProductName,
-  getProductRating,
-  getProductCardDescription,
-} from "@/lib/product-display";
+import { getShortProductName, getProductRating } from "@/lib/product-display";
 import { ProductRating } from "@/components/ProductRating";
 
 export const Route = createFileRoute("/category/$slug")({
@@ -799,9 +795,9 @@ function GemstoneProductCard({ item }: { item: any }) {
       title={item.name}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="group bg-white rounded-xl overflow-hidden border border-gold/20 shadow-soft hover:shadow-royal transition flex flex-col"
+      className="group flex flex-col overflow-hidden rounded-[18px] border border-gold/25 bg-white shadow-[0_8px_30px_-18px_rgba(55,20,22,.35)] transition-all duration-300 hover:-translate-y-1.5 hover:border-gold/60 hover:shadow-[0_18px_45px_-20px_rgba(55,20,22,.55)]"
     >
-      <div className="aspect-square overflow-hidden bg-cream relative">
+      <div className="relative m-2 aspect-[4/4.2] overflow-hidden rounded-[13px] bg-cream">
         {hasVideo ? (
           <video
             ref={videoRef}
@@ -811,34 +807,41 @@ function GemstoneProductCard({ item }: { item: any }) {
             playsInline
             preload="metadata"
             disablePictureInPicture
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 pointer-events-none"
+            className="pointer-events-none h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
           >
             <source src={cardVideoUrl} type="video/mp4" />
           </video>
-        ) : (
+        ) : item.image ? (
           <img
             src={item.image}
             alt={item.name}
             loading="lazy"
             width={400}
             height={400}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+            className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
           />
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">No image</div>
+        )}
+
+        <span className="absolute left-2 top-2 rounded-full border border-gold/40 bg-maroon-deep/90 px-2 py-1 text-[8px] font-bold uppercase tracking-wider text-gold backdrop-blur-sm">Featured</span>
+        {!item.available && (
+          <span className="absolute inset-0 flex items-center justify-center bg-maroon-deep/55 text-xs font-semibold text-cream">Out of stock</span>
         )}
       </div>
-      <div className="p-4 flex flex-col flex-1">
+
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-1 md:px-4 md:pb-4">
         <ProductRating rating={rating} />
-        <h3 className="font-display text-lg font-semibold text-maroon-deep group-hover:text-maroon leading-tight">
+        <h3 className="line-clamp-2 min-h-10 font-display text-[13px] font-semibold leading-snug text-maroon-deep transition group-hover:text-maroon md:text-[15px]">
           {getShortProductName(item.name, item)}
         </h3>
-        {item.description && (
-          <p className="text-xs text-muted-foreground mt-2 line-clamp-2 leading-relaxed">
-            {getProductCardDescription(item.description)}
-          </p>
-        )}
-        <div className="flex items-center justify-between mt-auto pt-3 border-t border-gold/15">
-          <span className="text-maroon font-medium">₹{item.price.toLocaleString("en-IN")}</span>
-          <span className="text-[10px] tracking-widest uppercase text-gold">View</span>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <span className="font-numeric text-lg font-bold text-maroon-deep md:text-xl">
+            ₹{item.price.toLocaleString("en-IN")}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] text-gold">
+            View <ArrowRight className="h-3 w-3" />
+          </span>
         </div>
       </div>
     </Link>
