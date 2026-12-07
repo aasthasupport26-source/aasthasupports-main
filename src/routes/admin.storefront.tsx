@@ -49,15 +49,6 @@ type ProductRow = {
   visible: boolean;
 };
 
-const MOCK_PRODUCTS = [
-  { slug: "demo-5-mukhi-rudraksha", name: "Demo 5 Mukhi Rudraksha", category: "rudraksha" },
-  { slug: "demo-yellow-sapphire", name: "Demo Yellow Sapphire", category: "gemstones" },
-  { slug: "demo-rudraksha-mala", name: "Demo Rudraksha Mala", category: "mala" },
-  { slug: "demo-rudraksha-bracelet", name: "Demo Rudraksha Bracelet", category: "bracelets" },
-  { slug: "demo-shree-yantra", name: "Demo Shree Yantra", category: "yantra" },
-  { slug: "demo-festival-hamper", name: "Demo Festival Hamper", category: "diwali-hamper" },
-];
-
 function StorefrontManagementPage() {
   const { accessToken, customer } = useAuth();
   const getConfig = useServerFn(getStorefrontConfig);
@@ -121,27 +112,7 @@ function StorefrontManagementPage() {
       })
       .catch(() => {
         if (cancelled) return;
-        if (customer?.id === "mock-admin") {
-          const mockProducts = MOCK_PRODUCTS.filter(
-            (product) => category === "all" || product.category === category,
-          );
-          setRows(
-            mockProducts.map((product) => {
-              const rule = configRef.current.listingRules.find(
-                (item) => item.category === category && item.handle === product.slug,
-              );
-              return {
-                handle: product.slug,
-                name: product.name,
-                image: "",
-                sectionName: rule?.sectionName || "",
-                visible: rule?.visible ?? true,
-              };
-            }),
-          );
-        } else {
-          toast.error("Could not load products from Shopify");
-        }
+        toast.error("Could not load products from Shopify");
       })
       .finally(() => {
         if (!cancelled) setProductsLoading(false);
@@ -330,8 +301,6 @@ function StorefrontManagementPage() {
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Update image URLs and choose how Shopify products appear in storefront sections.
-            {customer?.id === "mock-admin" &&
-              " Demo catalog; changes last only for this dev server session."}
           </p>
         </div>
         <button

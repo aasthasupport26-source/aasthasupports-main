@@ -49,7 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             displayName: session.displayName,
           });
           setAccessToken(session.accessToken);
-          setIsAdmin(session.isAdmin);
+          setIsAdmin(
+            session.isAdmin && session.email.trim().toLowerCase() === "aastha.support.26@gmail.com",
+          );
         }
         setLoading(false);
       })

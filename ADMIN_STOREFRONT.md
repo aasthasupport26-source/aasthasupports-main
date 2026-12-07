@@ -31,9 +31,9 @@ These controls only affect storefront presentation. Prices, inventory, product f
 
 The feature uses the existing `public.settings` table defined in `database/schema.sql`; it does not add a table. The deployed Supabase database must have that table, and the server must have the existing Supabase service-role credentials configured. The storefront configuration contains local public image paths and product display rules only.
 
-## Local Mock Admin
+## Production Admin
 
-In this workspace's development server, the sign-in page includes **Use Local Mock Admin**. It uses the allowlisted admin email and tries the live read-only Shopify product catalog first, falling back to six demo products when Shopify is unavailable. Mock settings are kept in server memory and reset when the dev server restarts. The ignored `.env.development.local` enables this mode with `ADMIN_DEV_BYPASS=true`; production mode explicitly rejects the bypass.
+The storefront is administered only by the real allowlisted account `aastha.support.26@gmail.com`. Admin authentication requires Supabase users, a stored bcrypt password hash, and a valid signed admin JWT. There is no mock, demo, or bypass login path.
 
 ## Verification
 

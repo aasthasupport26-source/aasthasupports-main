@@ -1,11 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import {
-  ALLOWED_ADMIN_EMAIL,
-  isDevelopmentAdminMockEnabled,
-  verifyAdminToken,
-} from "./admin-guard";
+import { ALLOWED_ADMIN_EMAIL, verifyAdminToken } from "./admin-guard";
 
 const settingKey = "storefront_management";
 
@@ -87,8 +83,6 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
   listingRules: [],
 };
 
-let mockStorefrontConfig: StorefrontConfig = DEFAULT_STOREFRONT_CONFIG;
-
 export function applyListingRules<T extends { slug?: string }>(
   products: T[],
   rules: ListingRule[],
@@ -118,8 +112,6 @@ export function applyListingRules<T extends { slug?: string }>(
 }
 
 export const getStorefrontConfig = createServerFn({ method: "GET" }).handler(async () => {
-  if (isDevelopmentAdminMockEnabled()) return mockStorefrontConfig;
-
   const { supabaseAdmin } = await import("./auth/shopify-customer");
   const { data, error } = await (supabaseAdmin as any)
     .from("settings")
@@ -174,10 +166,6 @@ export const saveStorefrontConfig = createServerFn({ method: "POST" })
       sections: data.sections,
       listingRules: data.listingRules,
     };
-    if (isDevelopmentAdminMockEnabled()) {
-      mockStorefrontConfig = config;
-      return { success: true };
-    }
 
     const { supabaseAdmin } = await import("./auth/shopify-customer");
     const { error } = await (supabaseAdmin as any).from("settings").upsert(

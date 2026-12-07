@@ -13,6 +13,11 @@ export interface AdminTokenPayload {
 const JWT_ISSUER = "aastha-admin";
 const JWT_ACCESS_EXPIRY = "15m";
 const JWT_REFRESH_EXPIRY = "7d";
+export const ALLOWED_ADMIN_EMAIL = "aastha.support.26@gmail.com";
+
+export function isAllowedAdminEmail(email: string): boolean {
+  return email.trim().toLowerCase() === ALLOWED_ADMIN_EMAIL;
+}
 
 function getJwtSecret(): string {
   const secret = process.env.ADMIN_JWT_SECRET;
@@ -83,6 +88,10 @@ export async function verifyAdminToken(
 
     if (payload.role !== "admin") {
       throw new Error("Token is not an admin token");
+    }
+
+    if (!isAllowedAdminEmail(payload.email)) {
+      throw new Error("Admin email is not allowed");
     }
 
     if (payload.type !== expectedType) {

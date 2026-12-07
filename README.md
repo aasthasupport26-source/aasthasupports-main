@@ -51,6 +51,7 @@ Visit [http://localhost:3000](http://localhost:3000)
 - **[DEPLOYMENT.md](DEPLOYMENT.md)** - Complete deployment guide
 - **[SECURITY.md](SECURITY.md)** - Security policies and procedures
 - **[PRODUCTION_READY.md](PRODUCTION_READY.md)** - Production readiness checklist
+- **[ADMIN_STOREFRONT.md](ADMIN_STOREFRONT.md)** - Banner and Shopify product-section controls
 
 ## 🏗️ Tech Stack
 
@@ -156,6 +157,8 @@ npm test -- --watch
 - Temple/Puja/Package CRUD
 - Audit log tracking
 - Analytics and reports
+- Storefront banner URL/order management and Shopify product visibility/order/section controls
+- Admin access restricted to `aastha.support.26@gmail.com`
 
 ## 📊 API Endpoints
 

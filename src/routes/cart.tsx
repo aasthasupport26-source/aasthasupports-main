@@ -28,8 +28,7 @@ function CartPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/cart" }) as any;
 
-  const shipping = subtotal > 0 && subtotal < 999 ? 99 : 0;
-  const total = subtotal + shipping;
+  const total = subtotal;
   const [loading, setLoading] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const checkout = useServerFn(createShopifyCheckout);
@@ -39,7 +38,8 @@ function CartPage() {
     let hasOrderParam = false;
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
-      hasOrderParam = sp.has("order") || sp.has("order_id") || sp.has("order_number") || sp.has("thank_you");
+      hasOrderParam =
+        sp.has("order") || sp.has("order_id") || sp.has("order_number") || sp.has("thank_you");
     }
     if (search?.cleared === "1" || hasOrderParam) {
       clear();
@@ -193,13 +193,6 @@ function CartPage() {
                   <span>Items ({count})</span>
                   <span>₹{subtotal.toLocaleString("en-IN")}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Shipping</span>
-                  <span>{shipping === 0 ? "FREE" : `₹${shipping}`}</span>
-                </div>
-                {shipping > 0 && (
-                  <p className="text-[11px] text-muted-foreground">Free shipping over ₹999</p>
-                )}
               </div>
               <div className="border-t border-gold/30 mt-4 pt-4 flex justify-between font-display text-xl text-maroon-deep">
                 <span>Total</span>
@@ -215,13 +208,24 @@ function CartPage() {
                   onChange={(e) => setAgreedToTerms(e.target.checked)}
                   className="mt-1 h-4 w-4 rounded border-gold/40 text-maroon focus:ring-gold"
                 />
-                <label htmlFor="checkoutConsent" className="text-xs text-muted-foreground leading-snug cursor-pointer">
+                <label
+                  htmlFor="checkoutConsent"
+                  className="text-xs text-muted-foreground leading-snug cursor-pointer"
+                >
                   I agree to the{" "}
-                  <Link to="/terms-of-service" target="_blank" className="underline text-maroon font-medium hover:text-gold">
+                  <Link
+                    to="/terms-of-service"
+                    target="_blank"
+                    className="underline text-maroon font-medium hover:text-gold"
+                  >
                     Terms of Service
                   </Link>{" "}
                   and{" "}
-                  <Link to="/privacy-policy" target="_blank" className="underline text-maroon font-medium hover:text-gold">
+                  <Link
+                    to="/privacy-policy"
+                    target="_blank"
+                    className="underline text-maroon font-medium hover:text-gold"
+                  >
                     Privacy Policy
                   </Link>
                 </label>

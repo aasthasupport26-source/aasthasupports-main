@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Users,
   Settings,
+  Images,
   LogOut,
   Loader2,
 } from "lucide-react";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/admin")({
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/admin/products", label: "Products", icon: Package },
+  { to: "/admin/storefront", label: "Banners & Sections", icon: Images },
   { to: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { to: "/admin/bookings", label: "Pooja Bookings", icon: Flame },
   { to: "/admin/temples", label: "Temples", icon: FolderTree },

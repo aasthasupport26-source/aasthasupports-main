@@ -60,6 +60,18 @@ describe("admin-guard", () => {
         });
       }).toThrow();
     });
+
+    it("rejects valid admin tokens for a different email", async () => {
+      const jwt = await import("jsonwebtoken");
+      const { verifyAdminToken } = await import("../src/lib/admin-guard");
+      const token = jwt.sign(
+        { email: "another-admin@example.com", role: "admin", type: "access" },
+        process.env.ADMIN_JWT_SECRET!,
+        { issuer: "aastha-admin", expiresIn: "1h" },
+      );
+
+      await expect(verifyAdminToken(token)).rejects.toThrow("Invalid admin credentials");
+    });
   });
 
   describe("isAdminToken", () => {
@@ -83,6 +95,15 @@ describe("admin-guard", () => {
     it("should reject non-JWT format", async () => {
       const { isAdminToken } = await import("../src/lib/admin-guard");
       expect(isAdminToken("not.a.valid.jwt.token")).toBe(false);
+    });
+  });
+
+  describe("isAllowedAdminEmail", () => {
+    it("allows only the configured admin email regardless of casing", async () => {
+      const { isAllowedAdminEmail } = await import("../src/lib/admin-guard");
+      expect(isAllowedAdminEmail("aastha.support.26@gmail.com")).toBe(true);
+      expect(isAllowedAdminEmail("Aastha.Support.26@gmail.com")).toBe(true);
+      expect(isAllowedAdminEmail("other@example.com")).toBe(false);
     });
   });
 });
