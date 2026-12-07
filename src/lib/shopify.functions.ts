@@ -642,7 +642,25 @@ export const createShopifyCheckout = createServerFn({ method: "POST" })
           });
         }
 
-        const cartCreate = response.cartCreate;
+        let cartCreate = response.cartCreate;
+        const customerIdentityRejected = cartCreate.userErrors?.some((error: { message: string }) =>
+          /customer.{0,30}invalid|invalid.{0,30}customer/i.test(error.message),
+        );
+        if (customerIdentityRejected && buyerIdentity.customerAccessToken) {
+          console.warn(
+            "[Shopify] Customer token rejected during cart creation; retrying with email and phone only",
+          );
+          const fallbackBuyerIdentity = { ...buyerIdentity };
+          delete fallbackBuyerIdentity.customerAccessToken;
+          response = await shopifyClient.request(CREATE_CART_MUTATION, {
+            lines,
+            attributes: cartAttributes.length > 0 ? cartAttributes : undefined,
+            buyerIdentity:
+              Object.keys(fallbackBuyerIdentity).length > 0 ? fallbackBuyerIdentity : undefined,
+          });
+          cartCreate = response.cartCreate;
+        }
+
         if (cartCreate.userErrors && cartCreate.userErrors.length > 0) {
           throw new Error(cartCreate.userErrors[0].message);
         }
