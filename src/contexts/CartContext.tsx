@@ -149,18 +149,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [clear]);
 
   // Check if a pending checkout was completed successfully on Shopify
-  const verifyPendingOrder = useCallback(async () => {
-    if (typeof window === "undefined") return;
+  const verifyPendingOrder = useCallback(async (): Promise<boolean> => {
+    if (typeof window === "undefined") return false;
     try {
       const rawPending = localStorage.getItem("aastha_pending_checkout");
-      if (!rawPending) return;
+      if (!rawPending) return false;
 
       const pending = JSON.parse(rawPending);
       const now = Date.now();
       // If older than 4 hours, clean up
       if (!pending.timestamp || now - pending.timestamp > 4 * 60 * 60 * 1000) {
         localStorage.removeItem("aastha_pending_checkout");
-        return;
+        return false;
       }
 
       const res = await checkRecentOrder({
@@ -173,22 +173,44 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (res?.orderPlaced) {
         clear();
         toast.success("Order confirmed! Your cart has been updated.");
+        return true;
       }
+      return false;
     } catch (err) {
       console.warn("Failed checking pending order:", err);
+      return false;
     }
   }, [accessToken, checkRecentOrder, clear]);
 
   useEffect(() => {
-    verifyPendingOrder();
+    if (typeof window === "undefined" || !localStorage.getItem("aastha_pending_checkout")) {
+      return;
+    }
+
+    const maxChecks = 20;
+    let checks = 0;
+    let checking = false;
+    let orderConfirmed = false;
+
+    const checkOrder = async () => {
+      if (checking || orderConfirmed || checks >= maxChecks) return;
+      checking = true;
+      checks += 1;
+      orderConfirmed = await verifyPendingOrder();
+      checking = false;
+      if (orderConfirmed) window.clearInterval(intervalId);
+    };
+
+    const intervalId = window.setInterval(() => void checkOrder(), 15000);
+    void checkOrder();
 
     const handleFocus = () => {
-      verifyPendingOrder();
+      if (document.visibilityState === "visible") void checkOrder();
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        verifyPendingOrder();
+        void checkOrder();
       }
     };
 
@@ -197,6 +219,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
+      window.clearInterval(intervalId);
       window.removeEventListener("focus", handleFocus);
       window.removeEventListener("pageshow", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);

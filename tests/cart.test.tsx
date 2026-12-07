@@ -1,7 +1,23 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { CartProvider, useCart } from "@/contexts/CartContext";
 import React from "react";
+
+const { checkRecentOrderPlaced } = vi.hoisted(() => ({
+  checkRecentOrderPlaced: vi.fn(),
+}));
+
+vi.mock("@tanstack/react-start", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@tanstack/react-start")>();
+  return {
+    ...actual,
+    useServerFn: () => checkRecentOrderPlaced,
+  };
+});
+
+vi.mock("@/lib/shopify.functions", () => ({
+  checkRecentOrderPlaced,
+}));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <CartProvider>{children}</CartProvider>
@@ -10,6 +26,49 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 describe("Cart Subsystem & Context", () => {
   beforeEach(() => {
     localStorage.clear();
+    checkRecentOrderPlaced.mockReset();
+  });
+
+  it("clears the cart when a later Shopify order check confirms checkout", async () => {
+    vi.useFakeTimers();
+    localStorage.setItem(
+      "aastha_cart_v1",
+      JSON.stringify([
+        {
+          slug: "1-mukhi-rudraksha",
+          name: "1 Mukhi Rudraksha",
+          image: "",
+          price: 2500,
+          mrp: 3500,
+          quantity: 1,
+          variantId: "variant-1",
+        },
+      ]),
+    );
+    localStorage.setItem(
+      "aastha_pending_checkout",
+      JSON.stringify({ timestamp: Date.now(), itemCount: 1, items: [] }),
+    );
+    checkRecentOrderPlaced
+      .mockResolvedValueOnce({ orderPlaced: false })
+      .mockResolvedValueOnce({ orderPlaced: true });
+
+    const { result } = renderHook(() => useCart(), { wrapper });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.count).toBe(1);
+    expect(checkRecentOrderPlaced).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15000);
+    });
+
+    expect(checkRecentOrderPlaced).toHaveBeenCalledTimes(2);
+    expect(result.current.items).toEqual([]);
+    expect(localStorage.getItem("aastha_pending_checkout")).toBeNull();
+    vi.useRealTimers();
   });
 
   it("initializes with an empty cart and zero counts", () => {
