@@ -354,7 +354,6 @@ function HomePage() {
           ) : (
             <div className="space-y-12 md:space-y-16">
               {[
-                { slug: "diwali-hamper", name: "Diwali Hampers", mark: "🪔" },
                 { slug: "rudraksha", name: "Rudraksha", mark: "ॐ" },
                 { slug: "mala", name: "Malas", mark: "✦" },
                 { slug: "bracelets", name: "Bracelets", mark: "◆" },
