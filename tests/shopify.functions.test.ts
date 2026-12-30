@@ -1,6 +1,34 @@
 import { describe, it, expect } from "vitest";
+import { addProfileNameToCheckoutUrl } from "../src/lib/shopify/checkout-url";
 
 describe("shopify.functions.ts", () => {
+  describe("addProfileNameToCheckoutUrl", () => {
+    it("prefills the profile name while preserving existing checkout parameters", () => {
+      const result = new URL(
+        addProfileNameToCheckoutUrl("https://store.example/cart/c/abc?key=cart-key", {
+          firstName: "  Asha ",
+          lastName: "Devi Rao",
+        }),
+      );
+
+      expect(result.searchParams.get("key")).toBe("cart-key");
+      expect(result.searchParams.get("checkout[shipping_address][first_name]")).toBe("Asha");
+      expect(result.searchParams.get("checkout[shipping_address][last_name]")).toBe("Devi Rao");
+      expect(result.searchParams.get("_fd")).toBe("0");
+    });
+
+    it("does not overwrite an existing _fd parameter or add blank profile names", () => {
+      const result = new URL(
+        addProfileNameToCheckoutUrl("https://store.example/cart/c/abc?_fd=1", {
+          firstName: " ",
+        }),
+      );
+
+      expect(result.searchParams.get("_fd")).toBe("1");
+      expect(result.searchParams.has("checkout[shipping_address][first_name]")).toBe(false);
+    });
+  });
+
   describe("getShopifyProducts", () => {
     it("should fetch products with pagination", async () => {
       // Server function requiring Shopify GraphQL client

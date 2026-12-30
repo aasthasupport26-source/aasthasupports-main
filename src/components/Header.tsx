@@ -62,8 +62,18 @@ export function Header() {
       >
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between lg:justify-center h-20 relative gap-4">
-            <div className="lg:absolute lg:left-0 flex-shrink-0">
-              <Logo />
+            <button
+              className="lg:hidden relative z-10 p-2.5 text-cream hover:text-gold transition"
+              onClick={() => setUi((prev) => ({ ...prev, mobileOpen: !prev.mobileOpen }))}
+              aria-label="Menu"
+              aria-expanded={ui.mobileOpen}
+            >
+              {ui.mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
+            <div className="absolute left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 z-10 flex-shrink-0">
+              <Logo compact className="sm:hidden" />
+              <Logo className="hidden max-w-[130px] sm:inline-flex sm:max-w-none" />
             </div>
 
             {/* Desktop nav - centered */}
@@ -96,7 +106,7 @@ export function Header() {
                 ))}
             </nav>
 
-            <div className="lg:absolute lg:right-0 flex items-center gap-3 flex-shrink-0">
+            <div className="relative z-10 lg:absolute lg:right-0 flex items-center gap-0 sm:gap-3 flex-shrink-0">
               <button
                 onClick={() => setUi((prev) => ({ ...prev, searchOpen: !prev.searchOpen }))}
                 className="p-2.5 text-cream hover:text-gold transition"
@@ -122,14 +132,6 @@ export function Header() {
                   {count}
                 </span>
               </Link>
-              <button
-                className="lg:hidden p-2.5 text-cream hover:text-gold transition"
-                onClick={() => setUi((prev) => ({ ...prev, mobileOpen: !prev.mobileOpen }))}
-                aria-label="Menu"
-                aria-expanded={ui.mobileOpen}
-              >
-                {ui.mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </button>
             </div>
           </div>
         </div>
