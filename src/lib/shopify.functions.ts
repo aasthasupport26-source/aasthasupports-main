@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { addProfileNameToCheckoutUrl } from "./shopify/checkout-url";
 
 // Use TanStack Query's `staleTime` on the client side, but we also add a basic
 // in-memory cache here to speed up development and consecutive requests on the same instance.
@@ -447,6 +448,8 @@ export const createShopifyCheckout = createServerFn({ method: "POST" })
 
     let customerAccessToken: string | undefined;
     let customerEmail: string | undefined;
+    let customerFirstName: string | undefined;
+    let customerLastName: string | undefined;
     let customerPhone: string | undefined;
     try {
       const raw = sessionCookie.startsWith("%") ? decodeURIComponent(sessionCookie) : sessionCookie;
@@ -454,6 +457,8 @@ export const createShopifyCheckout = createServerFn({ method: "POST" })
         expiresAt?: string;
         accessToken?: string;
         email?: string;
+        firstName?: string | null;
+        lastName?: string | null;
         phone?: string | null;
       };
       if (!session.expiresAt || new Date(session.expiresAt).getTime() <= Date.now()) {
@@ -461,6 +466,8 @@ export const createShopifyCheckout = createServerFn({ method: "POST" })
       }
       customerAccessToken = session.accessToken;
       customerEmail = session.email;
+      customerFirstName = session.firstName?.trim() || undefined;
+      customerLastName = session.lastName?.trim() || undefined;
       customerPhone = session.phone || undefined;
     } catch {
       throw new Error("Please sign in before checkout");
@@ -671,9 +678,10 @@ export const createShopifyCheckout = createServerFn({ method: "POST" })
         // Do not force-rewrite the host. Use Shopify's returned checkout URL
         // and append `_fd=0` to bypass Shopify's automatic primary-domain
         // redirect when necessary. Only add the flag if it's not already present.
-        if (!checkoutUrl.includes("_fd=0")) {
-          checkoutUrl += (checkoutUrl.includes("?") ? "&" : "?") + "_fd=0";
-        }
+        checkoutUrl = addProfileNameToCheckoutUrl(checkoutUrl, {
+          firstName: customerFirstName,
+          lastName: customerLastName,
+        });
         console.log("[Shopify] Checkout URL with _fd=0:", checkoutUrl);
 
         return { checkoutUrl };
