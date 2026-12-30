@@ -71,10 +71,7 @@ export function Header() {
               {ui.mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <div className="absolute left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 z-10 flex-shrink-0">
-              <Logo compact className="sm:hidden" />
-              <Logo className="hidden max-w-[130px] sm:inline-flex sm:max-w-none" />
-            </div>
+            <Logo className="absolute left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 z-10 flex-shrink-0 max-[639px]:[&_img]:h-[clamp(61px,19.25vw,75px)] max-[639px]:[&_img]:w-auto" />
 
             {/* Desktop nav - centered */}
             <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
@@ -109,14 +106,14 @@ export function Header() {
             <div className="relative z-10 lg:absolute lg:right-0 flex items-center gap-0 sm:gap-3 flex-shrink-0">
               <button
                 onClick={() => setUi((prev) => ({ ...prev, searchOpen: !prev.searchOpen }))}
-                className="p-2.5 text-cream hover:text-gold transition"
+                className="p-2.5 max-[359px]:p-2 text-cream hover:text-gold transition"
                 aria-label="Search"
               >
                 <Search className="w-5 h-5" />
               </button>
               <Link
                 to="/account"
-                className="p-2.5 text-cream hover:text-gold transition"
+                className="p-2.5 max-[359px]:p-2 text-cream hover:text-gold transition"
                 aria-label="Account"
               >
                 <User className="w-5 h-5" />
@@ -124,7 +121,7 @@ export function Header() {
               <Link
                 to="/cart"
                 search={{ cleared: undefined }}
-                className="p-2.5 text-cream hover:text-gold transition relative"
+                className="p-2.5 max-[359px]:p-2 text-cream hover:text-gold transition relative"
                 aria-label="Cart"
               >
                 <ShoppingBag className="w-5 h-5" />
