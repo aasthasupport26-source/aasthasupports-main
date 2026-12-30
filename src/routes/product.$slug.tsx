@@ -23,7 +23,12 @@ import {
   Loader2,
   Play,
 } from "lucide-react";
-import { getProductRating, getCleanProductTitle, getProductSummary } from "@/lib/product-display";
+import {
+  getProductRating,
+  getCleanProductTitle,
+  getProductSummary,
+  getReviewCountForProduct,
+} from "@/lib/product-display";
 import { ProductRating } from "@/components/ProductRating";
 import { ProductReviews } from "@/components/ProductReviews";
 import { AddToCartCrossSellModal } from "@/components/AddToCartCrossSellModal";
@@ -112,6 +117,7 @@ function ProductPage() {
   const navigate = useNavigate();
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const reviewCount = useMemo(() => getReviewCountForProduct(slug), [slug]);
 
   const { data: product } = useQuery({
     queryKey: ["product", slug],
@@ -629,7 +635,7 @@ function ProductPage() {
                 className="mb-0"
               />
               <span className="text-xs sm:text-sm text-muted-foreground">
-                {getProductRating(slug || product.name).toFixed(1)} · 1,284 reviews
+                {getProductRating(slug || product.name).toFixed(1)} · {reviewCount} reviews
               </span>
             </div>
 
@@ -1225,7 +1231,11 @@ function ProductPage() {
         )}
 
         {/* Customer Reviews Section */}
-        <ProductReviews productName={displayTitle} categorySlug={product.category || cat.slug} />
+        <ProductReviews
+          productName={displayTitle}
+          categorySlug={product.category || cat.slug}
+          reviewCount={reviewCount}
+        />
 
         {/* Post Add-To-Cart Cross-Sell Slide Drawer Modal */}
         <AddToCartCrossSellModal

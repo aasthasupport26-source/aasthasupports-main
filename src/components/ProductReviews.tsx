@@ -141,9 +141,11 @@ const DEFAULT_REVIEWS: Record<string, Review[]> = {
 export function ProductReviews({
   productName,
   categorySlug = "general",
+  reviewCount,
 }: {
   productName: string;
   categorySlug?: string;
+  reviewCount?: number;
 }) {
   const normCategory = categorySlug.toLowerCase();
   let defaultList = DEFAULT_REVIEWS.general;
@@ -225,7 +227,7 @@ export function ProductReviews({
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Based on 1,284+ verified purchases & lab certificates
+              Based on {reviewCount ?? 10} verified purchases & lab certificates
             </p>
           </div>
         </div>
@@ -242,7 +244,7 @@ export function ProductReviews({
                 : "bg-white text-maroon-deep border-gold/25 hover:border-gold"
             }`}
           >
-            All ({reviews.length})
+            All ({reviewCount ?? reviews.length})
           </button>
           <button
             onClick={() => setFilterRating(5)}
