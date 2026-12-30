@@ -160,6 +160,16 @@ export function getProductRating(identifier: string): number {
   return Math.round(rating * 10) / 10;
 }
 
+export function getReviewCountForProduct(identifier: string): number {
+  if (!identifier) return 10;
+
+  let hash = 0;
+  for (let i = 0; i < identifier.length; i++) {
+    hash = (hash * 31 + identifier.charCodeAt(i)) >>> 0;
+  }
+  return 10 + (hash % 21);
+}
+
 /**
  * Calculates full, half, and empty stars for a 5-star rating system.
  */
